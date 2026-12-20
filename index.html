@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ClauseLens — Private In-Browser AI Contract Reviewer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark" aria-hidden="true">CL</div>
+      <div>
+        <h1>ClauseLens</h1>
+        <p class="subtitle">Private in-browser AI risk review for student leases, internships &amp; freelance contracts</p>
+      </div>
+    </div>
+    <div class="engine-pill" id="engineStatus" data-state="loading">
+      <span class="dot"></span>
+      <span id="engineStatusText">Initializing local AI model...</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="review" role="tab" aria-selected="true">Contract Review</button>
+    <button class="tab" data-tab="how" role="tab" aria-selected="false">Architecture &amp; Benchmarks</button>
+  </nav>
+
+  <main class="container">
+    <section id="tab-review" class="tab-panel active">
+      <div class="workspace">
+        <div class="pane input-pane">
+          <div class="pane-head">
+            <h2>1. Paste or Load a Contract</h2>
+            <label class="file-btn">
+              Upload .txt/.md
+              <input type="file" id="fileInput" accept=".txt,.md,text/plain" hidden />
+            </label>
+          </div>
+
+          <div class="sample-bar">
+            <span class="muted">Try a sample:</span>
+            <button class="chip active" data-sample="internship">Internship Offer</button>
+            <button class="chip" data-sample="rental">PG / Flat Lease</button>
+            <button class="chip" data-sample="freelance">Freelance Dev</button>
+          </div>
+
+          <textarea id="contractInput" rows="16" placeholder="Paste contract clauses here (separated by blank lines)..."></textarea>
+
+          <div class="action-row">
+            <button id="analyzeBtn" class="btn-primary">Analyze Clauses</button>
+            <button id="clearBtn" class="btn-ghost">Clear</button>
+            <span class="privacy-note">100% client-side · Zero server uploads</span>
+          </div>
+        </div>
+
+        <div class="pane results-pane">
+          <div class="pane-head">
+            <h2>2. Risk Assessment &amp; Redlines</h2>
+            <button id="exportBtn" class="btn-outline" disabled>Export Redline (.md)</button>
+          </div>
+
+          <div id="summaryCard" class="summary-card hidden">
+            <div class="gauge-wrap">
+              <svg viewBox="0 0 100 100" class="gauge">
+                <circle cx="50" cy="50" r="40" class="gauge-bg" />
+                <circle cx="50" cy="50" r="40" class="gauge-fg" id="gaugeArc" stroke-dasharray="251.2" stroke-dashoffset="251.2" />
+              </svg>
+              <div class="gauge-label">
+                <span id="riskScoreNum">0</span>
+                <small>/ 100</small>
+              </div>
+            </div>
+            <div class="summary-meta">
+              <div class="verdict" id="verdictText">—</div>
+              <div class="counts" id="countsRow"></div>
+              <div class="engine-used" id="engineUsedNote"></div>
+            </div>
+          </div>
+
+          <div id="clausesList" class="clauses-list">
+            <div class="empty-state">Select a sample or paste your agreement to inspect clause-level risks and negotiation counter-clauses.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-how" class="tab-panel">
+      <div class="info-grid">
+        <article class="info-card">
+          <h3>Hybrid In-Browser AI Architecture</h3>
+          <p>ClauseLens combines neural semantic understanding with deterministic legal guardrails — running entirely inside your browser via WebAssembly:</p>
+          <ol>
+            <li><strong>Clause Segmentation:</strong> Splits agreements into atomic paragraphs or sentence groups without sending text to any external API.</li>
+            <li><strong>Semantic Embedding (<code>Xenova/all-MiniLM-L6-v2</code>):</strong> Encodes each clause into a 384-dimensional unit vector using Transformers.js (quantized ONNX, ~23 MB) and computes cosine similarity against curated legal-risk prototypes across 8 categories.</li>
+            <li><strong>Statutory Guardrails:</strong> Cross-checks explicit patterns (e.g., Indian Contract Act §27 restraints, Model Tenancy Act deposit norms, asymmetric notice ratios, unilateral arbitrator clauses) to prevent misses on terse legal phrasing.</li>
+            <li><strong>Counter-Clause Synthesis:</strong> Pairs every flagged clause with a plain-English explanation and a copy-ready, polite redline replacement.</li>
+          </ol>
+        </article>
+
+        <article class="info-card">
+          <h3>Automated Evaluation (Synthetic Test Set)</h3>
+          <p>Evaluated via <code>node --test tests/analyzer.test.mjs</code> on 24 synthetic clauses covering all 8 risk categories plus benign standard clauses (deterministic baseline + hybrid fusion logic):</p>
+          <table class="bench-table">
+            <thead><tr><th>Suite</th><th>Scope</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Unit &amp; Boundary Tests</td><td>Clause splitting, cosine math, redline export</td><td>Pass (automated)</td></tr>
+              <tr><td>Synthetic Risk Detection</td><td>8 risk classes + benign controls (24 clauses)</td><td>24 / 24 (100% synthetic)</td></tr>
+              <tr><td>Paraphrase Recall (Browser)</td><td><code>all-MiniLM-L6-v2</code> catches non-keyword phrasing</td><td>Active when model loaded</td></tr>
+            </tbody>
+          </table>
+          <p class="disclaimer"><strong>Honest Limitations:</strong> Test results are on synthetic clauses written by the author, not real legal datasets. ClauseLens does not read scanned PDFs (OCR) and is an informational review aid, not a substitute for a qualified lawyer.</p>
+          <p class="disclaimer"><strong>Disclosure:</strong> Built by Vijayavani K (B.Tech AI &amp; DS) for SLAY HACKS 2026 using Transformers.js (<code>Xenova/all-MiniLM-L6-v2</code>) with AI coding assistance.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
